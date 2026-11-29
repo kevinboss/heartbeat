@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="https://socialify.git.ci/kevinboss/heartbeat/image?font=Bitter&logo=https%3A%2F%2Fi.imgur.com%2FQOdFUxC.png&name=1&pattern=Solid&theme=Light" alt="Heartbeat">
-</p>
+<h1 align="center">Heartbeat</h1>
 
 <p align="center">
   A minimalist way for open-source maintainers to signal project vitality &mdash; a badge, not noise commits.
