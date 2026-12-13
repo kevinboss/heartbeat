@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/icon.png" width="120" alt="Heartbeat logo">
+</p>
+
 <h1 align="center">Heartbeat</h1>
 
 <p align="center">
