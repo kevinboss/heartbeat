@@ -5,6 +5,9 @@ on:
     types:
       - created
 
+permissions:
+  contents: write
+
 jobs:
   beat:
     runs-on: ubuntu-latest
@@ -12,8 +15,10 @@ jobs:
     steps:
     - name: Is hearbeat issue
       id: is-heartbeat-issue
+      env:
+        TITLE: ${{ github.event.issue.title }}
       run: |
-        if [[ '${{ github.event.issue.title }}' =~ ^Request[[:space:]]heartbeat[[:space:]]for[[:space:]](.*)/(.*)$ ]]; then
+        if [[ "$TITLE" =~ ^Request[[:space:]]heartbeat[[:space:]]for[[:space:]](.*)/(.*)$ ]]; then
           echo "flag=true" >> $GITHUB_OUTPUT
           echo "owner=${BASH_REMATCH[1]}" >> $GITHUB_OUTPUT
           echo "name=${BASH_REMATCH[2]}" >> $GITHUB_OUTPUT
@@ -28,6 +33,7 @@ jobs:
       with:
         path: 'heartbeat'
     - name: Pull
+      if: ${{ steps.is-heartbeat-issue.outputs.flag == 'true' && steps.is-beat-comment.outputs.flag == 'true' }}
       run: git -C heartbeat pull
     - name: Read latest
       if: ${{ steps.is-heartbeat-issue.outputs.flag == 'true' && steps.is-beat-comment.outputs.flag == 'true' }}
@@ -39,10 +45,13 @@ jobs:
     - name: Check if latest must be updated
       if: ${{ steps.is-heartbeat-issue.outputs.flag == 'true' && steps.is-beat-comment.outputs.flag == 'true' }}
       id: latest-must-be-updated
+      env:
+        LATEST: ${{ steps.latest.outputs.data }}
+        COMMENTED: ${{ github.event.comment.created_at }}
       run: |
-        if [[ "${{ steps.latest.outputs.data }}" == "" ]] ; then
+        if [[ "$LATEST" == "" ]] ; then
           echo "flag=true" >> $GITHUB_OUTPUT
-        elif [[ "${{ steps.latest.outputs.data }}" < "${{ github.event.comment.created_at }}" ]] ; then
+        elif [[ "$LATEST" < "$COMMENTED" ]] ; then
           echo "flag=true" >> $GITHUB_OUTPUT
         else
           echo "flag=false" >> $GITHUB_OUTPUT
@@ -56,11 +65,14 @@ jobs:
       run: yq -i '.[strenv(OWNER)][strenv(NAME)] = strenv(DATE)' heartbeat/beats.yaml
     - name: Delete issue
       if: ${{ steps.latest-must-be-updated.outputs.flag == 'true' }}
-      uses: vtcaregorodtcev/delete-issue@main
-      with:
-        github_token: ${{ secrets.ACCESS_TOKEN }}
-        issue_node_id: ${{ github.event.issue.node_id }}
+      env:
+        GH_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+        ISSUE_ID: ${{ github.event.issue.node_id }}
+      run: |
+        gh api graphql -f id="$ISSUE_ID" \
+          -f query='mutation($id: ID!) { deleteIssue(input: {issueId: $id}) { clientMutationId } }'
     - name: Commit updated files
+      if: ${{ steps.latest-must-be-updated.outputs.flag == 'true' }}
       uses: stefanzweifel/git-auto-commit-action@v7.3.1
       with:
         repository: 'heartbeat/'
