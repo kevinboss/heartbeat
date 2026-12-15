@@ -84,4 +84,4 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           repository: 'heartbeat/'
-          commit_message: 'Updated ${{ steps.heart.outputs.owner }}.${{ steps.heart.outputs.name }} in beat.yaml'
+          commit_message: 'chore: update ${{ steps.heart.outputs.owner }}/${{ steps.heart.outputs.name }} in beats.yaml'
